@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161020">
+<title>Who Invited the Idiot? · Room Test</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header><p>Pixel Mayhem Studios</p><h1>Who Invited<br>the Idiot?</h1><p>Multiplayer room test</p></header>
+  <section id="entry">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="24" autocomplete="nickname">
+    <button id="create">Create room</button>
+    <form id="join">
+      <label for="code">Room code</label>
+      <div class="row"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off"><button>Join room</button></div>
+    </form>
+  </section>
+  <section id="room" hidden>
+    <div class="row roomline"><span>Room <strong id="roomCode"></strong></span><button id="copy">Copy code</button></div>
+    <div id="timer" aria-label="Seconds remaining">—</div>
+    <div class="row"><button id="start" hidden>Start 30s countdown</button><button id="press">Test press <span id="presses">0</span></button></div>
+    <h2>Players</h2><ul id="players"></ul>
+    <button id="leave" class="quiet">Leave this device</button>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
