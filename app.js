@@ -1,138 +1,44 @@
 import {config} from './config.js';
-
-const el = id => document.getElementById(id);
-const storageKey = 'witi-phase1-v01';
-const status = message => { el('status').textContent = message; };
-let session;
-try { session = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-session ??= {};
-let view, localDeadline, busy = false;
-const configured = Boolean(config.url && config.key);
-
-function persist() {
-  localStorage.setItem(storageKey, JSON.stringify(session));
+import {bank} from './bank.js';
+const $=id=>document.getElementById(id), SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const store='witi-chess-dev-v01'; let session=JSON.parse(localStorage.getItem(store)||'{}'),state=null,offset=0,busy=false,rec=null,turnSeen=-1,turnStarted=-1,voiceActive=false,speaking=false,mediaStream=null,audioContext=null,analyser=null,animation=0,voiceReady=false;
+const save=()=>localStorage.setItem(store,JSON.stringify(session));
+const status=t=>$('status').textContent=t;
+function screen(id){for(const x of ['home','entry','lobby','game','end'])$(x).classList.toggle('hidden',x!==id)}
+function escape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(action,extras={}){const start=performance.now();const r=await fetch(config.url.replace(/\/$/,'')+'/rest/v1/rpc/witi_chess',{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({action,token:session.token,room_code:session.code,...extras}),signal:AbortSignal.timeout(9000)});const data=await r.json();if(!r.ok)throw Error(data.message||'Room request failed');offset=data.serverMs-(start+performance.now())/2;return data}
+async function roomApi(action,fields={}){const r=await fetch(config.url.replace(/\/$/,'')+'/rest/v1/rpc/witi_room',{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({action,token:session.token,room_code:session.code||null,...fields}),signal:AbortSignal.timeout(9000)});const data=await r.json();if(!r.ok)throw Error(data.message||'Could not join room');return data}
+async function act(action,extras={}){if(busy)return;busy=true;try{const data=await api(action,extras);render(data);status('Connected')}catch(e){status(e.message)}finally{busy=false}}
+function joinOrder(){return state?.players||[]}
+function rows(players,active){return players.map(p=>`<div class="player-row ${p.out?'out':''} ${p.key===active?'active':''}"><span>${p.host?'♛ ':''}${escape(p.name)}${p.you?' (you)':''} ${p.out?'— OUT':''}</span><span>${Math.ceil(p.timeMs/1000)}s · ${p.score} ✓</span></div>`).join('')}
+function render(d){const old=state;state=d;const mine=d.players.find(p=>p.you),active=d.players.find(p=>p.key===d.activeKey);
+ if(d.phase==='lobby'){stopVoice();screen('lobby');$('roomCode').textContent=d.code;$('difficultyLabel').textContent='Difficulty: '+d.difficulty.toUpperCase();$('lobbyPlayers').innerHTML=rows(d.players,null);$('hostSettings').classList.toggle('hidden',!d.host);$('difficulty').value=d.difficulty;return}
+ if(d.phase==='ended'){stopVoice();screen('end');const winner=d.players.find(p=>p.key===d.winnerKey);$('endTitle').textContent=winner?'🏆 '+winner.name+' WINS!':'GAME OVER';$('finalPlayers').innerHTML=rows(d.players,null);$('endHost').classList.toggle('hidden',!d.host);return}
+ screen('game');$('gameDifficulty').textContent=d.difficulty.toUpperCase()+' · ROOM '+d.code;$('playerBar').innerHTML=rows(d.players,d.activeKey);$('activeName').textContent=active?.name.toUpperCase()+' — '+(active?.you?'YOUR TURN':'ANSWERING');$('ownTime').textContent=mine?Math.ceil(mine.timeMs/1000):'—';$('ownScore').textContent=mine?.score??0;$('ownCount').textContent=mine?.asked??0;
+ const q=bank[d.questionId];$('question').textContent=q?.q||'Loading question…';$('bonus').classList.toggle('hidden',!(active&&active.asked%6===0));$('repeat').disabled=!active?.you;$('pass').disabled=!active?.you||d.startedMs===null;$('choicesToggle').disabled=!active?.you||d.startedMs===null;
+ if(turnSeen!==d.turn){turnSeen=d.turn;turnStarted=-1;stopVoice();$('choices').classList.add('hidden');$('heard').textContent='';$('feedback').textContent='';$('micStatus').textContent=active?.you?'🔊 QUIZMASTER SPEAKING':'WAITING FOR '+(active?.name||'PLAYER');$('micStatus').classList.remove('on');if(active?.you)announce(active.name,q?.q||'');}
+ if(active?.you&&d.startedMs!==null&&turnStarted!==d.turn&&!speaking){turnStarted=d.turn;listen()}
+ if(!active?.you){$('micStatus').textContent='WAITING FOR '+(active?.name||'PLAYER');$('micStatus').classList.remove('on')}
 }
-function updateControls() {
-  for (const button of document.querySelectorAll('button')) {
-    button.disabled = busy || (!configured && !['leave','copy'].includes(button.id));
-  }
-  if (view) {
-    el('start').disabled ||= localDeadline > performance.now();
-  }
-}
-function display(data, midpoint) {
-  view = data;
-  localDeadline = data.deadlineMs === null ? null : midpoint + data.deadlineMs - data.serverMs;
-  el('entry').hidden = true;
-  el('room').hidden = false;
-  el('roomCode').textContent = data.code;
-  el('presses').textContent = data.presses;
-  el('start').hidden = !data.isCreator;
-  el('players').replaceChildren(...data.players.map(player => {
-    const item = document.createElement('li');
-    item.textContent = player.name + (player.you ? ' (you)' : '') +
-      (player.connected ? ' · Connected' : ' · Disconnected');
-    return item;
-  }));
-}
-async function request(action, fields = {}) {
-  const start = performance.now();
-  const response = await fetch(config.url.replace(/\/$/, '') + '/rest/v1/rpc/witi_room', {
-    method: 'POST',
-    headers: {apikey: config.key, 'Content-Type': 'application/json'},
-    body: JSON.stringify({action, token: session.token, room_code: session.code ?? null, ...fields}),
-    signal: AbortSignal.timeout(6500)
-  });
-  const result = await response.json();
-  if (!response.ok) {
-    const error = new Error(result.message ?? 'Backend request failed');
-    error.rejected = response.status === 400 && result.code === 'P0001';
-    throw error;
-  }
-  return [result, (start + performance.now()) / 2];
-}
-async function transact(action, value) {
-  if (busy || !configured) return;
-  busy = true;
-  updateControls();
-  try {
-    if (action === 'create' || action === 'join') {
-      const name = el('name').value.trim();
-      if (!name) throw new Error('Enter your name first.');
-      if (action === 'join' && !/^[0-9A-Fa-f]{6}$/.test(value)) throw new Error('Enter the six-character room code.');
-      session.token ??= crypto.randomUUID();
-      session.name = name;
-      persist();
-      const [data, midpoint] = await request(action, {player_name: name, room_code: value ?? null});
-      session.code = data.code;
-      persist();
-      display(data, midpoint);
-    } else {
-      if (!session.code) return;
-      if (action !== 'sync' && !session.pending) {
-        if (!view) throw new Error('Waiting for the room to reconnect.');
-        session.pending = {action, seq: view.lastSeq + 1};
-        persist();
-      }
-      const pending = session.pending;
-      const [data, midpoint] = pending
-        ? await request(pending.action, {seq: pending.seq})
-        : await request('sync');
-      if (pending) {
-        delete session.pending;
-        persist();
-      }
-      display(data, midpoint);
-    }
-    status('Connected');
-  } catch (error) {
-    if (error.rejected && session.pending) {
-      delete session.pending;
-      persist();
-    }
-    if (error.rejected && /Room missing or expired/.test(error.message) && session.code) {
-      session = {name: session.name};
-      persist();
-      view = null;
-      el('entry').hidden = false;
-      el('room').hidden = true;
-    }
-    status((error.rejected || !session.code) ? error.message : 'Connection interrupted. Retrying…');
-  } finally {
-    busy = false;
-    updateControls();
-  }
-}
-el('name').value = session.name ?? '';
-el('create').onclick = () => transact('create');
-el('join').onsubmit = event => {
-  event.preventDefault();
-  transact('join', el('code').value.trim());
-};
-el('start').onclick = () => transact('start');
-el('press').onclick = () => transact('press');
-el('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(view.code); status('Room code copied'); }
-  catch { status('Room code ' + view.code); }
-};
-el('leave').onclick = () => {
-  session = {name: session.name};
-  persist();
-  location.reload();
-};
-setInterval(() => {
-  if (session.code && !document.hidden) transact('sync');
-}, 2000);
-setInterval(() => {
-  if (!view) return;
-  const seconds = localDeadline === null ? '—' : Math.max(0, Math.ceil((localDeadline - performance.now()) / 1000));
-  if (el('timer').textContent !== String(seconds)) el('timer').textContent = seconds;
-  if (!busy) el('start').disabled = localDeadline > performance.now();
-}, 125);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && session.code) transact('sync');
-});
-window.addEventListener('online', () => { if (session.code) transact('sync'); });
-updateControls();
-if (!configured) status('Setup required. Add the project URL and publishable key in config.js.');
-else if (session.code) transact('sync');
+function stopVoice(){voiceActive=false;voiceReady=false;try{rec?.abort()}catch{}rec=null;try{speechSynthesis.cancel()}catch{}speaking=false;stopMeter()}
+function announce(name,q){speaking=true;voiceReady=false;const turn=turnSeen;const done=()=>{if(!state||state.turn!==turn)return;speaking=false;voiceReady=true;$('micStatus').textContent='GETTING MICROPHONE READY…';act('ready',{turn})};if(!('speechSynthesis'in window)){done();return}const utter=new SpeechSynthesisUtterance(name+'. '+q);utter.lang='en-GB';utter.rate=.95;let finished=false;const once=()=>{if(finished)return;finished=true;done()};utter.onend=once;utter.onerror=once;try{speechSynthesis.cancel();speechSynthesis.speak(utter);setTimeout(once,Math.max(5000,(name.length+q.length)*130))}catch{once()}}
+function normalize(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function passPhrase(s){return /^(pass|skip|dont know|i dont know|no idea|dunno|next question|give up)$/i.test(normalize(s))}
+function isCorrect(s,q){const answer=normalize(q.answer),heard=normalize(s);const aliases=(q.aliases||[]).map(normalize);const expanded=heard.replace(/^(the answer is|i think it is|it is|its) /,'');return [heard,expanded].some(v=>v===answer||aliases.includes(v)||v===answer.replace(/^the /,''))}
+async function submit(text,method){if(!state||state.phase!=='playing'||state.startedMs===null||!state.players.find(p=>p.you&&p.key===state.activeKey))return;const turn=state.turn;stopVoice();$('micStatus').textContent='ANSWER SUBMITTED';$('feedback').textContent=method==='pass'?'PASS':isCorrect(text,bank[state.questionId])?'CORRECT!':'INCORRECT';await act(method==='pass'?'pass':'answer',method==='pass'?{turn}:{turn,answer:text,method});}
+function listen(){if(!state?.players.some(p=>p.you&&p.key===state.activeKey))return;const turn=state.turn;voiceActive=true;if(!SR){$('micStatus').textContent='VOICE UNAVAILABLE — USE MULTIPLE CHOICE';return}try{rec=new SR();rec.lang='en-GB';rec.continuous=false;rec.interimResults=true;rec.onstart=()=>{$('micStatus').textContent='🟢 SPEAK NOW — MICROPHONE ACTIVE';$('micStatus').classList.add('on');startMeter()};rec.onresult=e=>{const result=e.results[e.results.length-1];$('heard').textContent='Heard: '+result[0].transcript;if(result.isFinal&&state?.turn===turn){const heard=result[0].transcript;submit(heard,passPhrase(heard)?'pass':'voice')}};rec.onerror=e=>{$('micStatus').textContent='MIC ISSUE: '+e.error+' — USE BUTTONS';stopMeter()};rec.onend=()=>{stopMeter();if(voiceActive&&state?.turn===turn&&state?.startedMs!==null){setTimeout(()=>{if(voiceActive&&state?.turn===turn)try{rec?.start()}catch{}},350)}};rec.start()}catch(e){$('micStatus').textContent='MIC UNAVAILABLE — USE BUTTONS'}}
+function stopMeter(){cancelAnimationFrame(animation);if(mediaStream){mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null}if(audioContext){audioContext.close().catch(()=>{});audioContext=null}$('meter').replaceChildren()}
+async function startMeter(){try{mediaStream=await navigator.mediaDevices.getUserMedia({audio:true});if(!voiceActive){stopMeter();return}audioContext=new AudioContext();analyser=audioContext.createAnalyser();analyser.fftSize=256;audioContext.createMediaStreamSource(mediaStream).connect(analyser);const bars=Array.from({length:18},()=>{const b=document.createElement('i');$('meter').append(b);return b});const values=new Uint8Array(analyser.frequencyBinCount);const tick=()=>{if(!voiceActive)return;analyser.getByteFrequencyData(values);const avg=values.reduce((a,b)=>a+b,0)/values.length;bars.forEach((b,i)=>{const h=Math.max(3,Math.min(28,avg*(.3+(i%5)*.12)));b.style.height=h+'px';b.style.background=h>21?'#ff4141':h>13?'#ffbc39':'#39fa7d'});animation=requestAnimationFrame(tick)};tick()}catch{$('meter').textContent='Mic level unavailable'}}
+// Seven-segment LED display reproduces the original quiz's visual clock.
+const segments={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+function ledDigit(num){const path={a:'M12 6 H48 L42 12 H18 Z',b:'M51 8 L57 14 V47 L51 53 L45 47 V18 Z',c:'M51 58 L57 64 V97 L51 103 L45 97 V64 Z',d:'M12 99 H48 L42 105 H18 Z',e:'M9 58 L15 64 V97 L9 103 L3 97 V64 Z',f:'M9 8 L15 14 V47 L9 53 L3 47 V14 Z',g:'M12 52 H48 L42 58 H18 Z'};return `<svg class="led-digit" viewBox="0 0 60 112" aria-hidden="true">${Object.entries(path).map(([k,p])=>`<path d="${p}" class="${segments[num]?.includes(k)?'led-on':'led-off'}"/>`).join('')}</svg>`}
+function clockTick(){if(!state||state.phase!=='playing')return;const p=state.players.find(p=>p.key===state.activeKey);if(!p)return;const elapsed=state.startedMs===null?0:Math.max(0,Date.now()+offset-state.startedMs);const secs=Math.max(0,Math.ceil((p.timeMs-elapsed)/1000));const display=String(Math.min(99,secs)).padStart(2,'0');if($('ledClock').dataset.number!==display){$('ledClock').dataset.number=display;$('ledClock').innerHTML=display.split('').map(ledDigit).join('')};$('clock').classList.toggle('danger',secs<=10);$('clock').classList.toggle('amber',secs>10&&secs<=30);$('fill').style.width=Math.min(100,secs/60*100)+'%';if(secs===0&&state.startedMs!==null&&!busy)act('sync')}
+$('multi').onclick=()=>screen('entry');$('back').onclick=()=>screen('home');$('joinChoice').onclick=()=>$('joinForm').classList.toggle('hidden');$('original').onclick=()=>location.href='./original.html';
+async function enter(type){const name=$('name').value.trim();if(!name){status('Enter your player name');return}session.name=name;session.token||=crypto.randomUUID();if(type==='join'){session.code=$('code').value.trim().toUpperCase();if(!/^[A-F0-9]{6}$/.test(session.code)){status('Enter the six-character room code');return}}save();try{const data=await roomApi(type,{player_name:name});session.code=data.code;save();await act('sync')}catch(e){status(e.message)}}
+$('create').onclick=()=>enter('create');$('join').onclick=()=>enter('join');$('name').value=session.name||'';$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(session.code);status('Code copied')}catch{status('Room code: '+session.code)}};
+function leave(){stopVoice();session={name:session.name};save();state=null;screen('home')};$('leaveLobby').onclick=leave;$('endLeave').onclick=leave;
+$('settingsToggle').onclick=()=>$('settingsBody').classList.toggle('hidden');$('saveSettings').onclick=()=>act('settings',{difficulty_choice:$('difficulty').value});$('start').onclick=()=>act('start');$('again').onclick=()=>act('replay');$('endSettings').onclick=()=>act('lobby');
+$('pass').onclick=()=>submit('','pass');$('repeat').onclick=()=>{if(state?.players.some(p=>p.you&&p.key===state.activeKey)){try{rec?.abort()}catch{}voiceActive=false;const u=new SpeechSynthesisUtterance(bank[state.questionId].q);u.lang='en-GB';u.onend=()=>{if(state?.startedMs!==null)listen()};speechSynthesis.speak(u)}};
+$('choicesToggle').onclick=()=>{const box=$('choices');box.classList.toggle('hidden');if(!box.classList.contains('hidden')){const q=bank[state.questionId];box.replaceChildren(...q.options.map(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>submit(o,'choice');return b}))}};
+$('showPlayers').onclick=()=>$('playerBar').classList.toggle('hidden');
+setInterval(()=>{if(session.code&&!document.hidden&&!busy)act('sync')},1200);setInterval(clockTick,100);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session.code)act('sync')});window.addEventListener('online',()=>{if(session.code)act('sync')});if(session.code)act('sync');else screen('home');

@@ -1,23 +1,98 @@
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#161020;color:#f9efe3}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#39204a,transparent 65%);min-height:100dvh}
-main{max-width:34rem;margin:auto;padding:2rem 1rem}
-header p{color:#f9af93;margin:.4rem 0}
-h1{font-size:clamp(2.6rem,9vw,4.5rem);letter-spacing:-.065em;line-height:.95;margin:1rem 0}
-section{margin-top:1.5rem;background:#251c32;border:1px solid #6d527d;border-radius:1.2rem;padding:1rem}
-label{display:block;margin:.65rem 0 .3rem}
-input,button{font:inherit;min-height:3rem;border-radius:.65rem;padding:.55rem .8rem}
-input{width:100%;min-width:0;border:1px solid #9e83ad;background:#161020}
-button{cursor:pointer;border:0;background:#ffc092;color:#251421;font-weight:750}
-button:disabled{opacity:.55;cursor:default}
-#create{width:100%;margin:.6rem 0 1rem}
-.row{display:flex;gap:.5rem;align-items:center}
-.row button{flex-shrink:0}
-.roomline{justify-content:space-between}
-#timer{font:750 clamp(4rem,18vw,6rem)/1.2 ui-monospace,monospace;color:#b1ffbc;text-align:center}
-#press span{font-variant-numeric:tabular-nums;margin-left:.25rem}
-h2{font-size:1.1rem}
-ul{list-style:none;padding:0}
-li{padding:.5rem 0;border-bottom:1px solid #594261;overflow-wrap:anywhere}
-.quiet{background:transparent;color:inherit;border:1px solid #9e83ad}
-#status{min-height:1.5em;color:#ffdbbf;overflow-wrap:anywhere}
+
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0a1020;color:#eefaff;font-family:system-ui,Arial,sans-serif}body{background:radial-gradient(ellipse at 50% 0%,#1d3a58,#0a1020 72%);padding:15px}main{max-width:650px;margin:auto}h1{margin:5px 0 0;font-size:clamp(26px,7vw,39px);letter-spacing:-1px;color:#78f3e8;text-shadow:0 0 20px #13cba688}.sub{font-size:11px;letter-spacing:2px;color:#a9bad4;font-weight:800;margin-bottom:14px}.panel{border:1px solid #35506b;background:#17263aee;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 8px 25px #0004}.hidden{display:none!important}.stats{display:flex;justify-content:space-around;gap:7px;text-align:center}.stat{flex:1;background:#26374d;padding:9px;border-radius:12px}.stat small{display:block;font-size:10px;color:#adbed4;text-transform:uppercase}.stat b{font-size:22px}.clock{text-align:center;font-weight:1000;font-variant-numeric:tabular-nums;font-size:clamp(82px,23vw,160px);line-height:1;color:#77f5dc;text-shadow:0 0 18px #2af9d477,0 0 45px #06d7ae33;margin:8px 0}.clock.danger{color:#ff7373;text-shadow:0 0 20px #ff3737}.track{height:12px;border-radius:99px;background:#34445c;overflow:hidden}.fill{height:100%;background:#4ef0c3;width:100%;transition:width .15s linear}.question{font-size:clamp(23px,6vw,33px);line-height:1.25;text-align:center;font-weight:800;margin:18px 0 22px}.status{text-align:center;min-height:24px;color:#9cfae5;font-weight:700;font-size:14px}.heard{color:#a7b7cb;font-size:12px;text-align:center;min-height:18px;margin-top:8px}.feedback{text-align:center;font-weight:900;min-height:28px;color:#ffd37c}.bonus{text-align:center;color:#ffce6d;font-size:13px;letter-spacing:1px;font-weight:900}.controls{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}button{border:1px solid #4b7c9b;background:#233b57;color:white;padding:12px 15px;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer}button.primary{background:linear-gradient(125deg,#10b6a2,#1979bb);border-color:#79fff0}button:disabled{opacity:.45}.answers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.answers button{min-height:53px}.settings{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:#c2d1e3;margin:12px 0}.note{color:#afc0d2;font-size:13px;line-height:1.5}#startBtn{width:100%;font-size:20px;padding:17px}.small{font-size:12px;color:#9fb5cc}#game{padding:12px}@media(max-height:650px){.clock{font-size:75px}.question{font-size:21px;margin:8px 0 12px}.panel{padding:11px;margin:7px 0}} 
+
+
+/* 1980s LED instrument panel */
+html,body{background:#020503!important;color:#e2f8e7}
+body{background:radial-gradient(ellipse at 50% 0%,#102017,#020503 70%)!important}
+h1{color:#45f68b;text-shadow:0 0 17px #27f78088}
+.sub{color:#7ca88a}
+.panel{background:#08120c!important;border:1px solid #28563a;box-shadow:inset 0 0 25px #0009,0 8px 25px #0008}
+.stat{background:#0d1b12}.stat small{color:#87a995}
+.clock{font-family:'Courier New',monospace;font-variant-numeric:tabular-nums;letter-spacing:-.09em;color:#39fa7d;text-shadow:0 0 12px #39fa7d99,0 0 35px #39fa7d44;font-size:clamp(105px,30vw,190px);margin:20px 0 0}
+.clock.amber{color:#ffbc39;text-shadow:0 0 15px #ffbc3988}
+.clock.danger{color:#ff4141;text-shadow:0 0 17px #ff414199}
+.clock.critical{animation:criticalPulse .5s ease-in-out infinite alternate}
+@keyframes criticalPulse{from{opacity:1}to{opacity:.55}}
+.dial-label{text-align:center;color:#81a38c;font-size:11px;letter-spacing:3px;margin:0 0 17px}
+.track{background:#1b2e20;height:9px}.fill{background:#39fa7d}
+.status{color:#61e79a}.question{color:#ecfff0}
+.intermission{padding:22px 12px;text-align:center;border:1px solid #317749;border-radius:15px;background:#091d10;margin:15px 0;color:#d9ffe3}
+.break-title{font-weight:1000;font-size:clamp(25px,7vw,38px);color:#44f98b;text-shadow:0 0 14px #39fa7d66}
+.break-count{font-family:monospace;font-size:clamp(30px,9vw,52px);color:#ffbc39;margin-top:12px}
+button{background:#183322;border-color:#35794e}button.primary{background:linear-gradient(125deg,#156c3c,#0b4b2b);border-color:#49f58a}
+
+.team-entry{display:block;color:#a6dcb8;font-weight:700;margin:18px 0 10px}
+.team-entry input{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:13px;border-radius:9px;background:#07150c;border:1px solid #3a8050;color:#e6ffeb;font-size:18px}
+.team-banner{font-size:clamp(20px,5vw,29px);font-weight:900;color:var(--led);letter-spacing:1.5px;text-align:center;margin:5px 0 16px;padding:9px 8px;text-transform:uppercase;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 0 8px var(--led-dim),0 0 18px var(--led-dim)}
+.leaderboard{border:1px solid #265b38;border-radius:12px;padding:12px;margin:15px 0;background:#07150b}
+.leaderboard h3{margin:0 0 9px;color:#5bfa91}
+.score-row{display:flex;justify-content:space-between;gap:12px;padding:7px 4px;border-bottom:1px solid #1b3d26}
+.score-row:last-child{border-bottom:0}
+.score-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;text-align:right}
+.difficulty-tag{font-size:10px;font-weight:900;letter-spacing:.6px;border:1px solid currentColor;border-radius:5px;padding:3px 5px;white-space:nowrap}
+.difficulty-easy{color:#56e994}.difficulty-medium{color:#f4bc55}.difficulty-hard{color:#ff7777}.difficulty-mixed{color:#7cbcff}.difficulty-unknown{color:#a8b4ad}
+
+:root{--led:#39fa7d;--led-dim:#102a19;--panel-glow:#245738}
+body{transition:background .35s;background:radial-gradient(ellipse at 50% 0%,var(--led-dim),#020503 72%)!important}
+body .panel{border-color:var(--panel-glow)!important;box-shadow:0 0 25px var(--led-dim),inset 0 0 18px #000!important}
+body h1,body .team-banner,body .break-title,body .leaderboard h3,body .status{color:var(--led)!important;text-shadow:0 0 12px var(--led-dim)}
+body .stat,body .intermission,body .leaderboard{border-color:var(--panel-glow)!important}
+body .clock{margin:12px auto 0;line-height:1;letter-spacing:normal}
+#ledClock{display:flex;justify-content:center;gap:9px;filter:drop-shadow(0 0 10px var(--led))}
+.led-digit{height:clamp(105px,31vw,175px);width:auto;max-width:42%}
+.led-on{fill:var(--led)}.led-off{fill:transparent}
+#clock{background:#000;border-radius:18px;padding:10px 0}#ledClock{filter:drop-shadow(0 0 5px var(--led))}body{background:#000!important}body .panel{background:#030503!important}
+body.critical-screen .panel{animation:criticalPanel .65s ease-in-out infinite alternate}
+@keyframes criticalPanel{to{box-shadow:0 0 30px #ff414188,inset 0 0 25px #ff414133!important}}
+.maintenance{margin:12px 0;padding:10px;border:1px solid #28563a;border-radius:10px}.maintenance summary{cursor:pointer;color:#a7d9b5}.maintenance button{font-size:12px;margin:8px 5px 0 0}.team-entry select{display:block;width:100%;padding:12px;margin-top:8px;background:#07150c;border:1px solid #3a8050;border-radius:8px;color:#e6ffeb;font-size:17px}
+ 
+.game-topbar{display:flex;justify-content:flex-end;margin:-6px -5px 0 0}
+#pauseBtn{padding:5px 10px;font-size:20px;background:transparent;border:1px solid var(--panel-glow);color:var(--led)}
+.main-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.main-controls button{font-size:19px;min-height:58px;border-color:var(--led);color:var(--led);background:#07150b}
+.game-menu{margin:12px auto 0;text-align:center}
+.game-menu summary{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:30px;cursor:pointer;color:#87a995;font-size:20px;letter-spacing:3px;list-style:none}
+.game-menu summary::-webkit-details-marker{display:none}
+.menu-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.menu-actions button{font-size:12px;padding:9px}
+#pauseOverlay{margin-top:12px}
+@media(max-width:360px){.main-controls button{font-size:16px}}
+.end-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.end-actions button{min-height:54px;font-size:clamp(14px,3.8vw,18px)}
+#backToMenu{background:#07150b;border:1px solid var(--led);color:var(--led)}
+@media(max-width:380px){.end-actions{grid-template-columns:1fr}}
+
+/* v5.5 — unify answer controls and final scoreboard with the live LED theme. */
+#game .answers button,
+#game .main-controls button,
+#game .menu-actions button,
+#game #pauseBtn,
+#game #resumeBtn {
+  background:var(--led-dim);
+  border:1px solid var(--led);
+  color:var(--led);
+  box-shadow:inset 0 0 9px #0008,0 0 9px var(--led-dim);
+  transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s;
+}
+#game .answers button:active,
+#game .main-controls button:active{background:var(--panel-glow)}
+#game .answers button:focus-visible,
+#game .main-controls button:focus-visible,
+#end .end-actions button:focus-visible{outline:2px solid #f4fff6;outline-offset:3px}
+#end #endTitle,#end #endScore,#end .leaderboard h3{color:var(--led)!important;text-shadow:0 0 12px var(--led-dim)}
+#end .leaderboard{border-color:var(--led)!important;background:#030704}
+#end .score-row{border-bottom-color:var(--panel-glow)}
+#end .end-actions button,
+#end #again.primary,
+#end #backToMenu{
+  background:var(--led-dim);
+  border:1px solid var(--led);
+  color:var(--led);
+  box-shadow:inset 0 0 9px #0008,0 0 9px var(--led-dim);
+  transition:background-color .2s,border-color .2s,color .2s;
+}
+#end .end-actions button:active{background:var(--panel-glow)}
+
+/* Multiplayer additions only: retain original LED instrument panel */
+[hidden]{display:none!important} .mode-buttons{display:grid;gap:12px} .mode-buttons button{font-size:19px;min-height:58px}.roomline,.player-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.player-row{padding:9px;border-bottom:1px solid #245738}.player-row.active{border:1px solid #39fa7d;border-radius:8px;background:#0a2612}.player-row.out{opacity:.45;text-decoration:line-through}.input{width:100%;padding:13px;background:#07150c;border:1px solid #3a8050;border-radius:9px;color:white;font-size:18px;margin:7px 0 14px}.code{font:900 36px monospace;letter-spacing:4px;color:#39fa7d;text-align:center}.muted{color:#8eaf97;font-size:13px}.badge-mic{font-weight:900;text-align:center;padding:10px;color:#789b80}.badge-mic.on{color:#39fa7d}.meter{display:flex;gap:3px;height:30px;align-items:end;justify-content:center}.meter i{width:6px;min-height:3px;border-radius:2px;background:#39fa7d}.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.answer-grid button{min-height:52px}.center{text-align:center}.hidden{display:none!important}.smallbutton{padding:7px 10px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.roomplayers{margin:10px 0}.hostonly{border:1px solid #28563a;padding:12px;border-radius:10px}.banner{font-size:21px;font-weight:900;color:#39fa7d;text-align:center;margin:12px 0}.clock{min-height:128px;display:flex;justify-content:center;align-items:center}.clock .led-digit{height:clamp(105px,31vw,175px)} .info{color:#c3dfc9;text-align:center} .buttonrow{display:flex;gap:8px}.buttonrow button{flex:1} .sectiontitle{color:#39fa7d}.statusline{min-height:28px;text-align:center;color:#8dffb1;font-weight:700}body{padding:10px} .panel{padding:12px}
