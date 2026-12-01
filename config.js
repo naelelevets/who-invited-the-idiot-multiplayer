@@ -1,1 +1,4 @@
-export const config = { url: 'https://ebfygvglrsubygqesogc.supabase.co', key: 'sb_publishable_yPkmeX01ZhPTh1uSznAfaQ_-xCjRrcq' };
+export const config = {
+  url: 'https://rftnqbwalpblihvdzipj.supabase.co',
+  key: 'sb_publishable_ChB1dP5vPT1Z1944SCO2UA_mesqsbXg'
+};
